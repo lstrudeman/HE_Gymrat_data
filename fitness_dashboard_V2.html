@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Company Fitness Challenge Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  /* ── Reset & Base ─────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:           #F5F4F1;
+    --surface:      #FFFFFF;
+    --surface-2:    #EFEFEB;
+    --border:       #E2E0DA;
+    --border-light: #EEECE8;
+    --text-1:       #1A1916;
+    --text-2:       #5C5A55;
+    --text-3:       #9B9892;
+    --accent:       #2563EB;
+    --accent-light: #DBEAFE;
+    --accent-dark:  #1D4ED8;
+    --green:        #16A34A;
+    --green-light:  #DCFCE7;
+    --amber:        #D97706;
+    --amber-light:  #FEF3C7;
+    --red:          #DC2626;
+    --red-light:    #FEE2E2;
+    --teal-1:       #0D9488;
+    --teal-2:       #5EEAD4;
+    --teal-3:       #99F6E4;
+    --teal-4:       #CCFBF1;
+    --shadow-sm:    0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md:    0 4px 12px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.04);
+    --radius-sm:    6px;
+    --radius-md:    10px;
+    --radius-lg:    14px;
+    --font:         'DM Sans', sans-serif;
+    --font-mono:    'DM Mono', monospace;
+  }
+
+  html { font-size: 15px; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-1);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Page Shell ────────────────────────────────── */
+  .page-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .page-header h1 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    color: var(--text-1);
+  }
+  .page-header span {
+    font-size: .8rem;
+    color: var(--text-3);
+    font-weight: 400;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.75rem 2rem 4rem;
+  }
+
+  /* ── Section title ─────────────────────────────── */
+  .section-title {
+    font-size: .7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--text-3);
+    margin: 2rem 0 .75rem;
+  }
+  .section-title small {
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: .75rem;
+    color: var(--text-3);
+  }
+
+  /* ── Controls bar ──────────────────────────────── */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+  }
+  .controls label {
+    font-size: .8rem;
+    color: var(--text-2);
+    font-weight: 500;
+  }
+  .controls select {
+    font-family: var(--font);
+    font-size: .8rem;
+    padding: .45rem .85rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-1);
+    cursor: pointer;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .controls select:focus { border-color: var(--accent); }
+
+  /* ── KPI Grid ──────────────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 12px;
+    margin-bottom: 0;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 1.1rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-label {
+    font-size: .72rem;
+    color: var(--text-3);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: .35rem;
+  }
+  .kpi-value {
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--text-1);
+    line-height: 1;
+    letter-spacing: -.03em;
+    margin-bottom: .3rem;
+  }
+  .kpi-sub {
+    font-size: .72rem;
+    color: var(--text-3);
+  }
+
+  /* ── Filter banner ─────────────────────────────── */
+  .filter-banner {
+    display: none;
+    align-items: center;
+    gap: .75rem;
+    padding: .6rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--accent-light);
+    color: var(--accent-dark);
+    font-size: .8rem;
+    font-weight: 500;
+    margin-bottom: 1rem;
+    border: 1px solid #BFDBFE;
+  }
+  .filter-banner.show { display: flex; }
+  .filter-banner button {
+    font-family: var(--font);
+    font-size: .75rem;
+    padding: .2rem .7rem;
+    border-radius: 20px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent-dark);
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .filter-banner button:hover { background: var(--accent); color: #fff; }
+
+  /* ── Leaderboard ───────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .lb-wrap { overflow-x: auto; }
+  table.lb {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .8rem;
+  }
+  table.lb th {
+    font-weight: 600;
+    font-size: .68rem;
+    color: var(--text-3);
+    text-align: left;
+    padding: .7rem 1rem;
+    border-bottom: 1px solid var(--border-light);
+    background: var(--surface-2);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    white-space: nowrap;
+  }
+  table.lb td {
+    padding: .65rem 1rem;
+    border-bottom: 1px solid var(--border-light);
+    color: var(--text-1);
+    white-space: nowrap;
+  }
+  table.lb tbody tr:last-child td { border-bottom: none; }
+  table.lb tr.data-row { cursor: pointer; transition: background .1s; }
+  table.lb tr.data-row:hover td { background: #FAFAF8; }
+  table.lb tr.data-row.selected td {
+    background: var(--accent-light);
+    color: var(--accent-dark);
+  }
+  .rank { width: 32px; font-weight: 600; color: var(--text-3); font-size: .8rem; }
+
+  .bar-bg { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; min-width: 70px; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width .4s ease; }
+
+  /* ── Badges ────────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    font-size: .68rem;
+    padding: .2rem .65rem;
+    border-radius: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+    letter-spacing: .01em;
+  }
+  .b-green { background: var(--green-light); color: var(--green); }
+  .b-amber { background: var(--amber-light); color: var(--amber); }
+  .b-red   { background: var(--red-light);   color: var(--red); }
+  .b-gray  { background: var(--surface-2);   color: var(--text-3); border: 1px solid var(--border); }
+
+  /* ── Chart cards ───────────────────────────────── */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+  .chart-title {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--text-3);
+    margin-bottom: 1rem;
+  }
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* ── Heatmap ───────────────────────────────────── */
+  .heatmap-wrap { overflow-x: auto; }
+  .hm-table { border-collapse: collapse; font-size: .72rem; width: 100%; }
+  .hm-table th {
+    padding: .3rem .4rem;
+    font-weight: 600;
+    color: var(--text-3);
+    white-space: nowrap;
+    font-size: .65rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .hm-table td { padding: 2px 3px; }
+  .hm-cell {
+    width: 32px; height: 24px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .65rem;
+    font-weight: 600;
+    font-family: var(--font-mono);
+  }
+  .hm-name {
+    white-space: nowrap;
+    font-size: .78rem;
+    padding: .25rem .6rem;
+    cursor: pointer;
+    color: var(--text-1);
+    border-radius: var(--radius-sm);
+    transition: background .12s;
+    font-weight: 400;
+  }
+  .hm-name:hover { background: var(--surface-2); }
+  .hm-name.act-selected {
+    font-weight: 600;
+    color: var(--accent-dark);
+    background: var(--accent-light);
+  }
+
+  /* ── Legend ────────────────────────────────────── */
+  .hm-legend {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .7rem;
+    color: var(--text-3);
+    margin-top: .75rem;
+    flex-wrap: wrap;
+  }
+  .hm-legend-swatch {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* ── Grid layout helpers ───────────────────────── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Scrollbar styling ─────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>🏃 Company Fitness Challenge</h1>
+  <span>Participation dashboard · Updated June 2026</span>
+</header>
+
+<div class="container">
+
+  <!-- KPIs -->
+  <div class="section-title">Overview</div>
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <!-- Controls -->
+  <div class="section-title" style="margin-top:1.5rem">Leaderboard</div>
+  <div class="controls">
+    <label>Month:</label>
+    <select id="month-sel"></select>
+    <label>Sort by:</label>
+    <select id="sort-sel">
+      <option value="name">Participant</option>
+      <option value="active_days" selected>Active days</option>
+      <option value="participation_pct">Participation %</option>
+    </select>
+  </div>
+
+  <div class="filter-banner" id="filter-banner">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M6 10.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5zm-2-3a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5zm-2-3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5z"/></svg>
+    <span id="filter-label">Leaderboard filtered to: </span>
+    <button onclick="clearFilter()">✕ Clear filter</button>
+  </div>
+
+  <div class="card">
+    <div class="lb-wrap">
+      <table class="lb">
+        <thead id="lb-head"></thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="two-col" style="margin-top:1.75rem">
+    <div class="chart-card">
+      <div class="chart-title" id="trend-title">Active participants per month</div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="trend-chart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title" id="act-title">Activity breakdown — all participants</div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="act-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Heatmap -->
+  <div class="section-title" style="margin-top:1.75rem">
+    Monthly participation heatmap
+    <small>— click a name to filter the activity chart</small>
+  </div>
+  <div class="chart-card">
+    <div class="heatmap-wrap">
+      <table class="hm-table" id="heatmap"></table>
+    </div>
+    <div class="hm-legend">
+      <span>Less</span>
+      <span class="hm-legend-swatch" style="background:#E6FAF8;border:1px solid #ccece9"></span>
+      <span class="hm-legend-swatch" style="background:#99F6E4"></span>
+      <span class="hm-legend-swatch" style="background:#5EEAD4"></span>
+      <span class="hm-legend-swatch" style="background:#0D9488"></span>
+      <span>More &nbsp;|&nbsp; Perfect month</span>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+/* ── Data ──────────────────────────────────────────────────────── */
+const P = [{"name":"Andy Carpenter","total_days":19,"activities":{"functional_training":16,"yoga":3,"hiit":2}},{"name":"Bonnie Benson","total_days":77,"activities":{"cross_training":1,"treadmill":2,"walking":92,"strength_training":12,"swimming":18,"running":48,"hiking":3,"cycling":16,"mixed_cardio":2,"other":1,"stair_climber":1}},{"name":"Byron M","total_days":5,"activities":{"walking":7,"mind_and_body":3}},{"name":"Carrie Keil","total_days":50,"activities":{"hiit":47,"strength_training":16,"yoga":14,"running":7,"other":4,"functional_training":2,"cycling":2}},{"name":"Chris Frost","total_days":109,"activities":{"cycling":106,"strength_training":35,"walking":41,"functional_training":13,"other":10,"rec_sport":2,"swimming":2,"running":2,"cross_training":2,"mixed_cardio":1,"breathwork":1,"hiking":1}},{"name":"Christine Farrell","total_days":43,"activities":{"walking":59,"running":5,"cycling":2,"other":3}},{"name":"Clare Holehouse","total_days":8,"activities":{"walking":15}},{"name":"Crystal Hung","total_days":79,"activities":{"swimming":88}},{"name":"Diane Blantz","total_days":6,"activities":{"walking":13}},{"name":"Emma M","total_days":80,"activities":{"walking":95,"running":60,"other":13}},{"name":"Ericka Mendez","total_days":152,"activities":{"other":311,"walking":22,"cross_training":7}},{"name":"Erin Dorey","total_days":47,"activities":{"functional_training":74}},{"name":"Hunter G","total_days":45,"activities":{"walking":68}},{"name":"Jayna Demarco","total_days":4,"activities":{"cycling":7}},{"name":"Jessie Walters","total_days":52,"activities":{"other":68,"cross_training":13,"mixed_cardio":7,"yoga":5,"pilates":1}},{"name":"Kim mu","total_days":2,"activities":{"cycling":1}},{"name":"Laura Strudeman","total_days":362,"activities":{"walking":239,"cycling":173,"hiit":216,"functional_training":76,"other":82,"swimming":7,"running":20,"yoga":2,"pilates":5,"cross_training":4,"mixed_cardio":4,"elliptical":2}},{"name":"Louis Farnsworth","total_days":2,"activities":{"cycling":5}},{"name":"MH","total_days":9,"activities":{"other":5,"cycling":5,"walking":2}},{"name":"Mark Aguero","total_days":27,"activities":{"cycling":21,"running":16,"hiking":5,"walking":5}},{"name":"Martha","total_days":18,"activities":{"walking":21,"cycling":8,"running":7,"other":4}},{"name":"Patrick Lao","total_days":31,"activities":{"walking":57}},{"name":"Paulina Leone","total_days":268,"activities":{"strength_training":112,"hiit":104,"walking":90,"cycling":62,"running":65,"yoga":14,"other":36,"pilates":30,"elliptical":9,"mixed_cardio":4,"functional_training":6,"cross_training":1,"snow_sports":3,"skiing":1,"snowboarding":1}},{"name":"Phil","total_days":52,"activities":{"walking":106,"strength_training":16,"other":5,"cycling":1}},{"name":"Shara Marquis","total_days":88,"activities":{"walking":176}},{"name":"Sheena Jacobs","total_days":95,"activities":{"hiit":73,"strength_training":33,"yoga":9,"pilates":9,"boxing":7,"tennis":1}},{"name":"Sheddy","total_days":151,"activities":{"other":294,"walking":70,"cycling":67,"running":31,"cross_training":13,"hiking":1}},{"name":"Terri","total_days":94,"activities":{"hiit":46,"functional_training":31,"walking":32,"cycling":16,"other":3,"yoga":7,"pilates":3,"cross_training":3,"tennis":1,"breathwork":1}},{"name":"Unknown","total_days":77,"activities":{"walking":22,"cycling":2,"other":48,"hiit":9,"functional_training":2,"running":16,"yoga":4}},{"name":"katie tung","total_days":10,"activities":{"running":17,"other":2}}];
+
+const MS = {"Andy Carpenter":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":19,"points":225.9,"steps":0,"workouts":21,"distance":0.0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Bonnie Benson":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":6,"points":57.1,"steps":15876,"workouts":9,"distance":53.6},"2026-03":{"days":25,"points":411.7,"steps":87827,"workouts":68,"distance":246.4},"2026-04":{"days":26,"points":588.1,"steps":123337,"workouts":90,"distance":208.8},"2026-05":{"days":20,"points":501.4,"steps":143484,"workouts":30,"distance":379.1},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Byron M":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":5,"points":19.6,"steps":0,"workouts":10,"distance":10.3},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Carrie Keil":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":10,"points":130.6,"steps":0,"workouts":13,"distance":5.0},"2025-06":{"days":11,"points":142.9,"steps":0,"workouts":14,"distance":6.7},"2025-07":{"days":10,"points":130.6,"steps":4630,"workouts":13,"distance":6.1},"2025-08":{"days":9,"points":118.7,"steps":0,"workouts":12,"distance":7.5},"2025-09":{"days":9,"points":102.4,"steps":0,"workouts":9,"distance":0.0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Chris Frost":{"2025-03":{"days":2,"points":30.5,"steps":0,"workouts":4,"distance":23.3},"2025-04":{"days":5,"points":46.5,"steps":0,"workouts":8,"distance":37.0},"2025-05":{"days":9,"points":71.3,"steps":0,"workouts":16,"distance":57.6},"2025-06":{"days":8,"points":65.5,"steps":0,"workouts":12,"distance":48.4},"2025-07":{"days":6,"points":53.5,"steps":0,"workouts":10,"distance":42.6},"2025-08":{"days":5,"points":43.7,"steps":0,"workouts":8,"distance":33.2},"2025-09":{"days":4,"points":33.3,"steps":0,"workouts":6,"distance":27.0},"2025-10":{"days":5,"points":41.0,"steps":0,"workouts":8,"distance":31.4},"2025-11":{"days":6,"points":50.9,"steps":0,"workouts":10,"distance":37.7},"2025-12":{"days":7,"points":59.2,"steps":0,"workouts":12,"distance":44.5},"2026-01":{"days":7,"points":60.0,"steps":0,"workouts":12,"distance":43.9},"2026-02":{"days":10,"points":81.8,"steps":0,"workouts":17,"distance":64.1},"2026-03":{"days":14,"points":111.8,"steps":0,"workouts":24,"distance":78.5},"2026-04":{"days":8,"points":67.3,"steps":0,"workouts":13,"distance":51.3},"2026-05":{"days":24,"points":113.7,"steps":0,"workouts":51,"distance":68.2},"2026-06":{"days":2,"points":7.6,"steps":0,"workouts":4,"distance":4.5}},"Christine Farrell":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":16,"points":88.4,"steps":0,"workouts":25,"distance":25.4},"2025-07":{"days":14,"points":78.4,"steps":74823,"workouts":22,"distance":21.4},"2025-08":{"days":9,"points":50.4,"steps":14090,"workouts":8,"distance":5.3},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":4,"points":25.3,"steps":5354,"workouts":4,"distance":2.2},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Clare Holehouse":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":8,"points":98.0,"steps":23006,"workouts":12,"distance":12.4},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Crystal Hung":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":14,"points":169.7,"steps":0,"workouts":21,"distance":19.9},"2025-07":{"days":17,"points":206.1,"steps":0,"workouts":26,"distance":24.6},"2025-08":{"days":10,"points":121.2,"steps":0,"workouts":15,"distance":14.3},"2025-09":{"days":6,"points":72.7,"steps":0,"workouts":9,"distance":8.6},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":31,"points":386.7,"steps":0,"workouts":32,"distance":35.5},"2026-06":{"days":1,"points":12.1,"steps":0,"workouts":1,"distance":1.1}},"Diane Blantz":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":6,"points":41.3,"steps":29731,"workouts":16,"distance":9.8},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Emma M":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":12,"points":123.2,"steps":0,"workouts":18,"distance":62.4},"2025-07":{"days":21,"points":209.6,"steps":0,"workouts":40,"distance":102.7},"2025-08":{"days":19,"points":193.2,"steps":0,"workouts":35,"distance":92.2},"2025-09":{"days":15,"points":149.9,"steps":0,"workouts":27,"distance":68.5},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":11,"points":142.0,"steps":105556,"workouts":12,"distance":56.8},"2026-06":{"days":2,"points":21.8,"steps":19946,"workouts":2,"distance":9.9}},"Ericka Mendez":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":16,"points":86.3,"steps":0,"workouts":27,"distance":6.1},"2025-07":{"days":18,"points":97.0,"steps":0,"workouts":31,"distance":9.2},"2025-08":{"days":16,"points":86.3,"steps":0,"workouts":27,"distance":7.4},"2025-09":{"days":16,"points":86.3,"steps":0,"workouts":27,"distance":7.2},"2025-10":{"days":14,"points":75.6,"steps":0,"workouts":24,"distance":6.8},"2025-11":{"days":14,"points":75.6,"steps":0,"workouts":24,"distance":5.7},"2025-12":{"days":12,"points":64.8,"steps":0,"workouts":20,"distance":4.7},"2026-01":{"days":12,"points":64.8,"steps":0,"workouts":20,"distance":5.9},"2026-02":{"days":4,"points":21.6,"steps":0,"workouts":7,"distance":1.9},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":30,"points":267.7,"steps":0,"workouts":81,"distance":16.5},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Erin Dorey":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":6,"points":87.0,"steps":0,"workouts":9,"distance":3.0},"2026-03":{"days":22,"points":319.1,"steps":0,"workouts":33,"distance":8.9},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":19,"points":302.9,"steps":0,"workouts":26,"distance":13.1},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Hunter G":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":14,"points":34.7,"steps":0,"workouts":18,"distance":5.5},"2025-07":{"days":13,"points":32.0,"steps":0,"workouts":17,"distance":5.1},"2025-08":{"days":7,"points":16.5,"steps":0,"workouts":9,"distance":2.8},"2025-09":{"days":5,"points":12.1,"steps":0,"workouts":6,"distance":2.0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":6,"points":29.5,"steps":0,"workouts":9,"distance":2.8},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Jayna Demarco":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":4,"points":16.8,"steps":0,"workouts":4,"distance":13.2},"2026-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Jessie Walters":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":2,"points":20.4,"steps":0,"workouts":3,"distance":4.2},"2025-12":{"days":8,"points":77.1,"steps":0,"workouts":11,"distance":8.1},"2026-01":{"days":9,"points":85.2,"steps":0,"workouts":12,"distance":9.4},"2026-02":{"days":15,"points":143.7,"steps":0,"workouts":21,"distance":14.0},"2026-03":{"days":18,"points":171.7,"steps":0,"workouts":24,"distance":16.8},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":18,"points":253.5,"steps":0,"workouts":19,"distance":14.2},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Kim mu":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":2,"points":9.1,"steps":0,"workouts":2,"distance":0.7},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Laura Strudeman":{"2025-03":{"days":1,"points":12.4,"steps":0,"workouts":1,"distance":11.6},"2025-04":{"days":8,"points":55.3,"steps":0,"workouts":10,"distance":36.1},"2025-05":{"days":26,"points":307.7,"steps":0,"workouts":75,"distance":160.0},"2025-06":{"days":28,"points":452.5,"steps":0,"workouts":82,"distance":248.4},"2025-07":{"days":30,"points":498.9,"steps":0,"workouts":85,"distance":246.1},"2025-08":{"days":28,"points":461.0,"steps":0,"workouts":78,"distance":234.7},"2025-09":{"days":28,"points":464.5,"steps":0,"workouts":80,"distance":241.4},"2025-10":{"days":28,"points":454.4,"steps":0,"workouts":79,"distance":227.6},"2025-11":{"days":27,"points":435.2,"steps":0,"workouts":75,"distance":220.1},"2025-12":{"days":26,"points":422.2,"steps":0,"workouts":74,"distance":213.4},"2026-01":{"days":28,"points":457.1,"steps":0,"workouts":81,"distance":228.4},"2026-02":{"days":27,"points":411.1,"steps":0,"workouts":69,"distance":200.1},"2026-03":{"days":29,"points":479.0,"steps":0,"workouts":82,"distance":244.8},"2026-04":{"days":25,"points":407.3,"steps":0,"workouts":70,"distance":215.0},"2026-05":{"days":31,"points":549.2,"steps":0,"workouts":77,"distance":193.1},"2026-06":{"days":2,"points":8.0,"steps":0,"workouts":2,"distance":4.7}},"Louis Farnsworth":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":1,"points":6.7,"steps":0,"workouts":1,"distance":4.0},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"MH":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":1,"points":2.9,"steps":0,"workouts":1,"distance":0.7},"2026-05":{"days":4,"points":37.2,"steps":1404,"workouts":4,"distance":18.2},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Mark Aguero":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":12,"points":113.0,"steps":0,"workouts":35,"distance":21.1},"2025-07":{"days":11,"points":104.2,"steps":0,"workouts":33,"distance":18.7},"2025-08":{"days":4,"points":38.3,"steps":0,"workouts":11,"distance":8.0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Martha":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":1,"points":7.8,"steps":0,"workouts":2,"distance":4.6},"2025-06":{"days":7,"points":53.4,"steps":0,"workouts":12,"distance":21.3},"2025-07":{"days":8,"points":61.6,"steps":0,"workouts":16,"distance":26.7},"2025-08":{"days":2,"points":15.0,"steps":0,"workouts":4,"distance":6.3},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Patrick Lao":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":15,"points":51.4,"steps":0,"workouts":22,"distance":22.9},"2026-05":{"days":16,"points":49.6,"steps":0,"workouts":20,"distance":26.1},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Paulina Leone":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":13,"points":277.7,"steps":0,"workouts":51,"distance":47.4},"2025-06":{"days":26,"points":549.3,"steps":88038,"workouts":100,"distance":107.1},"2025-07":{"days":23,"points":482.2,"steps":0,"workouts":91,"distance":96.5},"2025-08":{"days":14,"points":298.1,"steps":0,"workouts":57,"distance":57.9},"2025-09":{"days":13,"points":276.6,"steps":0,"workouts":52,"distance":55.4},"2025-10":{"days":15,"points":318.2,"steps":0,"workouts":59,"distance":59.5},"2025-11":{"days":17,"points":358.8,"steps":0,"workouts":68,"distance":67.0},"2025-12":{"days":21,"points":441.4,"steps":0,"workouts":85,"distance":81.9},"2026-01":{"days":22,"points":464.4,"steps":0,"workouts":89,"distance":88.4},"2026-02":{"days":23,"points":483.3,"steps":0,"workouts":93,"distance":90.8},"2026-03":{"days":30,"points":629.0,"steps":0,"workouts":121,"distance":116.3},"2026-04":{"days":29,"points":610.9,"steps":0,"workouts":117,"distance":112.1},"2026-05":{"days":21,"points":190.8,"steps":0,"workouts":106,"distance":13.8},"2026-06":{"days":1,"points":5.6,"steps":0,"workouts":5,"distance":0.9}},"Phil":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":8,"points":67.2,"steps":13716,"workouts":18,"distance":10.6},"2026-05":{"days":22,"points":162.2,"steps":57934,"workouts":37,"distance":24.2},"2026-06":{"days":2,"points":3.5,"steps":3344,"workouts":3,"distance":1.4}},"Shara Marquis":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":13,"points":73.7,"steps":0,"workouts":16,"distance":20.3},"2025-07":{"days":16,"points":90.8,"steps":0,"workouts":20,"distance":24.9},"2025-08":{"days":16,"points":90.8,"steps":82010,"workouts":20,"distance":24.5},"2025-09":{"days":12,"points":68.1,"steps":81280,"workouts":15,"distance":18.2},"2025-10":{"days":5,"points":28.4,"steps":32310,"workouts":6,"distance":7.6},"2025-11":{"days":8,"points":45.4,"steps":51520,"workouts":10,"distance":12.3},"2025-12":{"days":6,"points":34.0,"steps":38640,"workouts":7,"distance":9.0},"2026-01":{"days":7,"points":39.7,"steps":32178,"workouts":9,"distance":10.1},"2026-02":{"days":8,"points":45.4,"steps":0,"workouts":10,"distance":12.1},"2026-03":{"days":14,"points":79.5,"steps":0,"workouts":18,"distance":21.4},"2026-04":{"days":10,"points":56.8,"steps":0,"workouts":13,"distance":15.2},"2026-05":{"days":14,"points":76.1,"steps":46020,"workouts":16,"distance":20.9},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Sheena Jacobs":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":21,"points":252.6,"steps":0,"workouts":30,"distance":6.2},"2025-07":{"days":22,"points":264.4,"steps":0,"workouts":32,"distance":6.6},"2025-08":{"days":21,"points":252.6,"steps":0,"workouts":30,"distance":6.4},"2025-09":{"days":17,"points":204.4,"steps":0,"workouts":24,"distance":4.0},"2025-10":{"days":9,"points":108.2,"steps":0,"workouts":13,"distance":0.0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":5,"points":53.9,"steps":0,"workouts":6,"distance":1.8},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Sheddy":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":12,"points":283.1,"steps":0,"workouts":36,"distance":40.0},"2025-06":{"days":28,"points":660.6,"steps":0,"workouts":83,"distance":91.8},"2025-07":{"days":26,"points":613.5,"steps":0,"workouts":77,"distance":85.8},"2025-08":{"days":22,"points":519.2,"steps":0,"workouts":65,"distance":72.3},"2025-09":{"days":16,"points":377.6,"steps":0,"workouts":47,"distance":52.6},"2025-10":{"days":10,"points":236.0,"steps":0,"workouts":29,"distance":33.0},"2025-11":{"days":13,"points":306.8,"steps":0,"workouts":38,"distance":42.0},"2025-12":{"days":13,"points":306.8,"steps":0,"workouts":38,"distance":42.0},"2026-01":{"days":10,"points":236.0,"steps":0,"workouts":29,"distance":33.0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":1,"points":21.3,"steps":0,"workouts":1,"distance":0.0},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Terri":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":4,"points":19.6,"steps":0,"workouts":7,"distance":9.3},"2025-05":{"days":14,"points":68.5,"steps":0,"workouts":25,"distance":32.3},"2025-06":{"days":15,"points":73.4,"steps":0,"workouts":27,"distance":34.5},"2025-07":{"days":14,"points":68.5,"steps":0,"workouts":25,"distance":32.3},"2025-08":{"days":13,"points":63.6,"steps":0,"workouts":23,"distance":30.2},"2025-09":{"days":12,"points":58.7,"steps":0,"workouts":21,"distance":28.1},"2025-10":{"days":9,"points":44.0,"steps":0,"workouts":16,"distance":20.7},"2025-11":{"days":7,"points":34.3,"steps":0,"workouts":12,"distance":16.2},"2025-12":{"days":6,"points":29.4,"steps":0,"workouts":11,"distance":14.0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"Unknown":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":8,"points":47.0,"steps":0,"workouts":14,"distance":40.2},"2025-05":{"days":18,"points":100.2,"steps":0,"workouts":30,"distance":86.5},"2025-06":{"days":12,"points":70.8,"steps":0,"workouts":19,"distance":53.8},"2025-07":{"days":11,"points":64.9,"steps":0,"workouts":17,"distance":49.7},"2025-08":{"days":8,"points":47.0,"steps":0,"workouts":13,"distance":36.1},"2025-09":{"days":4,"points":23.5,"steps":0,"workouts":6,"distance":19.1},"2025-10":{"days":2,"points":11.8,"steps":228162,"workouts":3,"distance":8.8},"2025-11":{"days":2,"points":11.8,"steps":0,"workouts":3,"distance":8.8},"2025-12":{"days":2,"points":11.8,"steps":0,"workouts":3,"distance":8.8},"2026-01":{"days":2,"points":11.8,"steps":0,"workouts":3,"distance":8.8},"2026-02":{"days":3,"points":17.6,"steps":0,"workouts":4,"distance":13.0},"2026-03":{"days":3,"points":17.6,"steps":0,"workouts":4,"distance":13.0},"2026-04":{"days":2,"points":11.8,"steps":0,"workouts":3,"distance":8.8},"2026-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}},"katie tung":{"2025-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-05":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-07":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-08":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-09":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-10":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-11":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2025-12":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-01":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-02":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-03":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-04":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0},"2026-05":{"days":10,"points":95.5,"steps":77188,"workouts":14,"distance":38.2},"2026-06":{"days":0,"points":0,"steps":0,"workouts":0,"distance":0}}};
+
+const MONTHS = ["2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06"];
+const ML = {"2025-03":"Mar '25","2025-04":"Apr '25","2025-05":"May '25","2025-06":"Jun '25","2025-07":"Jul '25","2025-08":"Aug '25","2025-09":"Sep '25","2025-10":"Oct '25","2025-11":"Nov '25","2025-12":"Dec '25","2026-01":"Jan '26","2026-02":"Feb '26","2026-03":"Mar '26","2026-04":"Apr '26","2026-05":"May '26","2026-06":"Jun '26"};
+const NAMES = P.map(p=>p.name);
+
+let selMonth='2026-05', sortKey='active_days', filterName=null, actFilter=null;
+let trendChart=null, actChart=null;
+
+function dim(m){return new Date(+m.split('-')[0],+m.split('-')[1],0).getDate();}
+function mstat(n,m,k){return MS[n]?.[m]?.[k]||0;}
+
+function badge(days,m){
+  if(m==='all'){
+    if(days>=200) return '<span class="badge b-green">Elite</span>';
+    if(days>=80)  return '<span class="badge b-green">Strong</span>';
+    if(days>=30)  return '<span class="badge b-amber">Active</span>';
+    if(days>0)    return '<span class="badge b-red">Getting started</span>';
+    return '<span class="badge b-gray">No activity</span>';
+  }
+  const d=dim(m);
+  if(days===d)   return '<span class="badge b-green">Perfect month</span>';
+  const pct=days/d;
+  if(pct>=0.6)   return '<span class="badge b-green">Strong</span>';
+  if(pct>=0.3)   return '<span class="badge b-amber">Active</span>';
+  if(days>0)     return '<span class="badge b-red">Light</span>';
+  return '<span class="badge b-gray">No activity</span>';
+}
+
+function renderKPIs(){
+  const src=filterName?[filterName]:NAMES;
+  const m=selMonth;
+  let activePpl=0,pts=0,steps=0,wkts=0,dist=0;
+  src.forEach(n=>{
+    const days=m==='all'?P.find(p=>p.name===n).total_days:mstat(n,m,'days');
+    if(days>0){activePpl++;pts+=mstat(n,m==='all'?'all':m,'points')||0;steps+=mstat(n,m==='all'?'all':m,'steps')||0;wkts+=mstat(n,m==='all'?'all':m,'workouts')||0;dist+=mstat(n,m==='all'?'all':m,'distance')||0;}
+    if(m==='all'){MONTHS.forEach(mk=>{pts+=mstat(n,mk,'points');steps+=mstat(n,mk,'steps');wkts+=mstat(n,mk,'workouts');dist+=mstat(n,mk,'distance');});}
+  });
+  if(m==='all'){pts=0;steps=0;wkts=0;dist=0;src.forEach(n=>{MONTHS.forEach(mk=>{pts+=mstat(n,mk,'points');steps+=mstat(n,mk,'steps');wkts+=mstat(n,mk,'workouts');dist+=mstat(n,mk,'distance');});});}
+  const label=m==='all'?'All time':ML[m];
+  let html=`<div class="kpi"><div class="kpi-label">Active participants</div><div class="kpi-value">${activePpl}</div><div class="kpi-sub">${filterName?filterName:'of '+NAMES.length+' total'} · ${label}</div></div>`;
+  html+=`<div class="kpi"><div class="kpi-label">Total points</div><div class="kpi-value">${Math.round(pts).toLocaleString()}</div><div class="kpi-sub">${label}</div></div>`;
+  html+=`<div class="kpi"><div class="kpi-label">Workouts logged</div><div class="kpi-value">${wkts.toLocaleString()}</div><div class="kpi-sub">${label}</div></div>`;
+  if(dist>0) html+=`<div class="kpi"><div class="kpi-label">Distance (mi)</div><div class="kpi-value">${Math.round(dist).toLocaleString()}</div><div class="kpi-sub">${label}</div></div>`;
+  if(steps>0) html+=`<div class="kpi"><div class="kpi-label">Steps</div><div class="kpi-value">${(steps/1000).toFixed(0)}K</div><div class="kpi-sub">${label}</div></div>`;
+  document.getElementById('kpi-grid').innerHTML=html;
+}
+
+function renderLeaderboard(){
+  const src=filterName?[filterName]:NAMES;
+  const m=selMonth, dM=m!=='all'?dim(m):null;
+  let rows=src.map(n=>{const days=m==='all'?P.find(p=>p.name===n).total_days:mstat(n,m,'days');return{name:n,active_days:days,participation_pct:dM?days/dM:days/365};});
+  if(sortKey==='name') rows.sort((a,b)=>a.name.localeCompare(b.name));
+  else rows.sort((a,b)=>b[sortKey]-a[sortKey]);
+  const maxV=Math.max(...rows.map(r=>r.active_days),1);
+  document.getElementById('lb-head').innerHTML=`<tr><th style="width:32px">#</th><th>Participant</th><th>Active days</th><th>Participation</th><th style="min-width:90px"></th></tr>`;
+  document.getElementById('lb-body').innerHTML=rows.map(({name,active_days},i)=>{
+    const r=i+1,medal=r===1?'🥇':r===2?'🥈':r===3?'🥉':r;
+    const barW=Math.round(active_days/maxV*100);
+    const dayStr=dM?`${active_days} <span style="font-size:.72rem;color:#9B9892">(${Math.round(active_days/dM*100)}%)</span>`:active_days;
+    return `<tr class="data-row${filterName===name?' selected':''}" onclick="toggleFilter('${name}')"><td class="rank">${medal}</td><td style="font-weight:500">${name}</td><td>${dayStr}</td><td>${badge(active_days,m)}</td><td><div class="bar-bg"><div class="bar-fill" style="width:${barW}%"></div></div></td></tr>`;
+  }).join('');
+}
+
+function renderTrend(){
+  const ctx=document.getElementById('trend-chart').getContext('2d');
+  let labels,vals,colors;
+  if(filterName){
+    labels=MONTHS.map(m=>ML[m]);vals=MONTHS.map(m=>mstat(filterName,m,'days'));
+    colors=MONTHS.map(m=>m===selMonth?'#0D9488':'#99F6E4');
+    document.getElementById('trend-title').textContent=filterName+' — active days per month';
+  } else {
+    labels=MONTHS.map(m=>ML[m]);vals=MONTHS.map(m=>NAMES.filter(n=>mstat(n,m,'days')>0).length);
+    colors=MONTHS.map(m=>m===selMonth?'#2563EB':'#BFDBFE');
+    document.getElementById('trend-title').textContent='Active participants per month';
+  }
+  if(trendChart) trendChart.destroy();
+  trendChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:colors,borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>filterName?` ${c.raw} active days`:` ${c.raw} participants`},backgroundColor:'#1A1916',titleFont:{family:'DM Sans'},bodyFont:{family:'DM Sans'}}},scales:{x:{ticks:{font:{family:'DM Sans',size:10},maxRotation:45,autoSkip:false},grid:{display:false},border:{display:false}},y:{ticks:{font:{family:'DM Sans',size:11},stepSize:1},grid:{color:'rgba(0,0,0,.05)'},border:{display:false}}}}});
+}
+
+function renderHeatmap(){
+  const src=filterName?NAMES.filter(n=>n===filterName):NAMES;
+  const showM=MONTHS.filter(m=>m!=='2025-03');
+  let html='<thead><tr><th style="text-align:left;padding:3px 8px;min-width:120px">Participant</th>';
+  showM.forEach(m=>html+=`<th style="text-align:center">${ML[m]}</th>`);
+  html+='</tr></thead><tbody>';
+  src.forEach(n=>{
+    html+=`<tr><td class="hm-name${actFilter===n?' act-selected':''}" onclick="setActFilter('${n}')">${n}</td>`;
+    showM.forEach(m=>{
+      const d=mstat(n,m,'days'), dM=dim(m), pct=d/dM;
+      let bg,tc;
+      if(!d){bg='#F0EFEB';tc='#C8C5BE';}
+      else if(d===dM){bg='#0D9488';tc='#FFFFFF';}
+      else if(pct>=0.6){bg='#5EEAD4';tc='#134E4A';}
+      else if(pct>=0.3){bg='#99F6E4';tc='#134E4A';}
+      else{bg='#CCFBF1';tc='#0F766E';}
+      html+=`<td><div class="hm-cell" style="background:${bg};color:${tc};width:100%">${d||''}</div></td>`;
+    });
+    html+='</tr>';
+  });
+  document.getElementById('heatmap').innerHTML=html+'</tbody>';
+}
+
+function renderActChart(){
+  const ctx=document.getElementById('act-chart').getContext('2d');
+  const src=actFilter?[actFilter]:filterName?[filterName]:NAMES;
+  document.getElementById('act-title').textContent='Activity breakdown — '+(actFilter||filterName||'all participants');
+  const counts={};
+  src.forEach(n=>{const p=P.find(x=>x.name===n);if(p)Object.entries(p.activities).forEach(([a,c])=>{if(a!=='unknown'&&a!=='other')counts[a]=(counts[a]||0)+c;});});
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const h=Math.max(200,sorted.length*28+60);
+  document.querySelector('#act-chart').style.height=h+'px';
+  if(actChart) actChart.destroy();
+  const palette=['#2563EB','#0D9488','#D97706','#DC2626','#7C3AED','#059669','#DB2777','#2563EB','#0891B2','#65A30D','#9333EA','#EA580C'];
+  actChart=new Chart(ctx,{type:'bar',data:{labels:sorted.map(x=>x[0].replace(/_/g,' ')),datasets:[{data:sorted.map(x=>x[1]),backgroundColor:palette.slice(0,sorted.length),borderRadius:3,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw} sessions`},backgroundColor:'#1A1916',titleFont:{family:'DM Sans'},bodyFont:{family:'DM Sans'}}},scales:{x:{ticks:{font:{family:'DM Sans',size:11}},grid:{color:'rgba(0,0,0,.05)'},border:{display:false}},y:{ticks:{font:{family:'DM Sans',size:11}},grid:{display:false},border:{display:false}}}}});
+}
+
+function setActFilter(n){actFilter=actFilter===n?null:n;renderHeatmap();renderActChart();}
+function toggleFilter(n){filterName=filterName===n?null:n;if(!filterName)actFilter=null;renderAll();}
+function clearFilter(){filterName=null;actFilter=null;renderAll();}
+window.setActFilter=setActFilter;window.toggleFilter=toggleFilter;window.clearFilter=clearFilter;
+
+function renderAll(){
+  const b=document.getElementById('filter-banner');
+  filterName?(b.classList.add('show'),document.getElementById('filter-label').textContent='Leaderboard filtered to: '+filterName):b.classList.remove('show');
+  renderKPIs();renderLeaderboard();renderTrend();renderHeatmap();renderActChart();
+}
+
+// Build selects
+const ms=document.getElementById('month-sel');
+[['all','All time'],...MONTHS.map(m=>[m,ML[m]])].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.text=t;ms.appendChild(o);});
+ms.value='2026-05';
+ms.addEventListener('change',e=>{selMonth=e.target.value;renderAll();});
+document.getElementById('sort-sel').addEventListener('change',e=>{sortKey=e.target.value;renderAll();});
+renderAll();
+</script>
+</body>
+</html>
